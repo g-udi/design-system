@@ -29,3 +29,34 @@ test('prepared filter metadata updates without requiring a structural schema cha
   assert.equal(next.byPath.get('status').operators[0].label, 'matches');
   assert.equal(next.byPath.get('status').loadOptions(), 'new');
 });
+
+const { filterFocusAfterField, getAutoFilterOperator, resolveFilterOperators } = await loadComponent(new URL('../../../../src/components/core/FilterBar/filterOperators.jsx', import.meta.url));
+
+test('a new rule settles its operator only from a declared default or a single choice', () => {
+  const operator = (field) => getAutoFilterOperator(field, resolveFilterOperators(field))?.value ?? null;
+  assert.equal(operator({ id: 'id', type: 'text', defaultOperator: 'is' }), 'is');
+  assert.equal(operator({ id: 'id', operators: [{ value: 'matches', label: 'matches' }] }), 'matches');
+  assert.equal(operator({ id: 'id', operators: [{ value: 'a', label: 'a' }, { value: 'b', label: 'b', hidden: true }] }), 'a');
+  assert.equal(operator({ id: 'id', type: 'select' }), null, 'several operators and no default keep the operator step');
+  assert.equal(operator({ id: 'id', type: 'select', defaultOperator: 'unknown' }), null);
+  assert.deepEqual(filterFocusAfterField('r', null), { id: 'r', segment: 'operator', autoOpen: true });
+  assert.deepEqual(filterFocusAfterField('r', { value: 'is', arity: 'one' }), { id: 'r', segment: 'value', autoOpen: true });
+  assert.deepEqual(filterFocusAfterField('r', { value: 'empty', arity: 'none' }), { id: 'r', segment: 'operator', autoOpen: false });
+});
+
+test('filter popovers and their actions show keyboard focus by fill and accept classes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = (path) => readFile(new URL(`../../../../src/components/core/FilterBar/${path}`, import.meta.url), 'utf8');
+  const [css, chip, filters] = await Promise.all([read('FilterBar.css'), read('components/FiltersChip.jsx'), read('Filters.jsx')]);
+  const outside = css.replace(/@media \(forced-colors: active\) \{[\s\S]*?\}\s*\}/, '');
+  const fill = [...outside.matchAll(/([^{}]*\.ds-filter-fill-focus[^{]*)\{([^}]*)\}/g)];
+  assert.ok(fill.length >= 3);
+  for (const [, selector, body] of fill) {
+    assert.doesNotMatch(body, /outline:(?!\s*none)|box-shadow:(?!\s*none)/, selector.trim());
+  }
+  assert.ok(fill.some(([, selector, body]) => /:focus-visible/.test(selector) && /background-color: var\(--ds-color-surface-muted\)/.test(body)));
+  for (const prop of ['valuePopoverClassName', 'operatorPopoverClassName']) {
+    assert.match(filters, new RegExp(`^  ${prop},$`, 'm'), prop);
+    assert.match(chip, new RegExp(`FILTER_FILL_FOCUS_CLASS,\\s*actions\\.${prop},\\s*className`), prop);
+  }
+});

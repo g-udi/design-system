@@ -31,6 +31,9 @@ const CORE = [
     id: 'record-id',
     label: 'Record ID',
     type: 'text',
+    // An identifier only ever matches exactly, so the rule skips the condition
+    // step and opens straight on the value.
+    defaultOperator: 'is',
     keywords: ['uuid', 'primary key', 'identifier'],
     placeholder: '8f14e45f',
     icon: <RegistryIcon lucide='HashIcon' />

@@ -16,6 +16,7 @@ export function attachInputCaret(input) {
   let attributes;
   let lastPosition;
   let visible = false;
+  let settling;
 
   const hide = () => {
     delete input.dataset.smoothCaretActive;
@@ -23,6 +24,20 @@ export function attachInputCaret(input) {
     if (mirror) mirror.textContent = '';
     visible = false;
     lastPosition = null;
+  };
+  // Ending an ancestor transform, such as a popover's open animation, changes the
+  // anchor's containing block without resizing the field or firing an input event.
+  // Repaint when any animation that moves the field settles.
+  const watchAncestorAnimations = () => {
+    for (const animation of doc.getAnimations?.() ?? []) {
+      const target = animation.effect?.target;
+      if (settling.has(animation) || !target?.contains?.(input)) continue;
+      settling.add(animation);
+      animation.finished.then(schedule, schedule);
+    }
+  };
+  const ancestorAnimationStart = (event) => {
+    if (event.target.contains?.(input)) schedule();
   };
   const paint = () => {
     frame = 0;
@@ -42,6 +57,7 @@ export function attachInputCaret(input) {
       return;
     }
     anchor.hidden = false;
+    watchAncestorAnimations();
     // The zero-size anchor shares the control's containing block and clipping.
     // Measuring its origin also handles positioned, scrolled and scaled ancestors.
     const origin = anchor.getBoundingClientRect();
@@ -93,6 +109,7 @@ export function attachInputCaret(input) {
   const focus = () => {
     if (active) return;
     active = true;
+    settling = new WeakSet();
     anchor = doc.createElement('span');
     anchor.className = 'ds-input-caret-anchor';
     anchor.setAttribute('aria-hidden', 'true');
@@ -119,6 +136,8 @@ export function attachInputCaret(input) {
     doc.addEventListener('scroll', schedule, true);
     doc.addEventListener('visibilitychange', schedule);
     doc.addEventListener('reset', schedule, true);
+    doc.addEventListener('animationstart', ancestorAnimationStart, true);
+    doc.addEventListener('transitionrun', ancestorAnimationStart, true);
     win.addEventListener('blur', hide);
     win.addEventListener('focus', schedule);
     win.addEventListener('resize', schedule);
@@ -141,6 +160,8 @@ export function attachInputCaret(input) {
     doc.removeEventListener('scroll', schedule, true);
     doc.removeEventListener('visibilitychange', schedule);
     doc.removeEventListener('reset', schedule, true);
+    doc.removeEventListener('animationstart', ancestorAnimationStart, true);
+    doc.removeEventListener('transitionrun', ancestorAnimationStart, true);
     win.removeEventListener('blur', hide);
     win.removeEventListener('focus', schedule);
     win.removeEventListener('resize', schedule);

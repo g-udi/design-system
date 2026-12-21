@@ -13,12 +13,13 @@
   a {
     cursor: pointer;
   }
-  :where(:focus-visible) {
-    outline: 2px solid var(--ds-color-focus);
-    outline-offset: 2px;
-  }
-
-  :where(:focus, :active):not(:focus-visible) {
+  /*
+   * No focus ring or outline, in any state: focus, keyboard focus, focus within, pressed, and the
+   * selected/current/active states. Rings are Tailwind's ring variables (the shadow utilities keep
+   * their own), outlines are the browser's or a component's. Important in the base layer, so no
+   * later layer or utility brings one back. Selection is shown by fill.
+   */
+  :where(*):where(:focus, :focus-visible, :active) {
     --tw-inset-ring-shadow: 0 0 #0000 !important;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
     --tw-ring-shadow: 0 0 #0000 !important;
@@ -26,37 +27,47 @@
     outline: none !important;
   }
 
+  /* Outlines only: containers (dialogs, popovers, menus) draw their border with a ring. */
+  :where(*):where(:focus-within) {
+    outline: none !important;
+  }
+
   :where(
-    [aria-current='page'],
+    [aria-current],
     [aria-pressed='true'],
     [aria-selected='true'],
-    [data-active='true'],
+    [data-active],
     [data-selected='true'],
     [data-state='active'],
     [data-state='on']
-  ):not(:focus-visible) {
+  ) {
     --tw-inset-ring-shadow: 0 0 #0000 !important;
     --tw-ring-offset-shadow: 0 0 #0000 !important;
     --tw-ring-shadow: 0 0 #0000 !important;
     outline: none !important;
   }
-}
 
-@layer components {
-
-  .ds-control-hit-target {
-    position: relative;
-  }
-
-  .ds-control-hit-target::before {
-    content: '';
-    height: 44px;
-    left: 50%;
-    pointer-events: auto;
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 44px;
+  /*
+   * Keyboard focus is a fill: a tint of the control's own text colour laid over its background, so
+   * it shows on plain, ghost and filled controls alike without replacing their colours.
+   */
+  :where(
+    button,
+    a[href],
+    summary,
+    [role='button'],
+    [role='link'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio'],
+    [role='option'],
+    [role='tab'],
+    [role='treeitem'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch']
+  ):focus-visible {
+    background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
   }
 
   /* The single skip link shared by AppShell and LayoutContainer: hidden until keyboard focus. */

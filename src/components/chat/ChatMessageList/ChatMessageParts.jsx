@@ -1,4 +1,5 @@
 'use client';
+import { useMemo } from 'react';
 import { cn } from '../../../utilities/cn/index.js';
 import { ChatMessageDelegation } from '../ChatDelegation/ChatMessageDelegation.jsx';
 import Button from '../../core/Button/index.js';
@@ -150,8 +151,8 @@ function PartList({ parts, sources, streaming, handlers, nested = false }) {
  * one ChatMessageSources list after the reply; text cites them as [1], [2]…
  */
 function ChatMessageParts({ parts = [], streaming = false, onRetry, onToolRetry, onToolApproval, onFileAction, onSuggestion, sourcesLabel, className }) {
-  const sources = parts.filter((part) => part.type === 'source');
-  const body = parts.filter((part) => part.type !== 'source');
+  // Stable for a stored reply, so its memoised ChatMessageMarkdown skips re-rendering while another reply streams.
+  const [sources, body] = useMemo(() => [parts.filter((part) => part.type === 'source'), parts.filter((part) => part.type !== 'source')], [parts]);
   return (
     <div data-slot='message-parts' aria-busy={streaming || undefined} className={cn('ds-part-message-parts flex min-w-0 flex-col gap-3', className)}>
       <PartList parts={body} sources={sources} streaming={streaming} handlers={{ onRetry, onToolRetry, onToolApproval, onFileAction, onSuggestion }} />

@@ -219,7 +219,7 @@ function EditorFooter({ onCancel, onCommit, labels, host }) {
       <Button variant='ghost' size={sizes.button} onClick={onCancel}>
         {labels.discard}
       </Button>
-      <Button size={sizes.button} onClick={onCommit}>
+      <Button size={sizes.button} data-filter-action='apply' onClick={onCommit}>
         {labels.apply}
       </Button>
     </div>

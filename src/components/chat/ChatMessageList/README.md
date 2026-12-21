@@ -79,6 +79,7 @@ Replies arrive as plain markdown, a few tokens at a time, so `ChatMessageMarkdow
 - The text between fences uses a small grammar: headings (shifted below the conversation heading), paragraphs, ordered, unordered and task lists, quotes, rules, pipe tables, bold, italic, strikethrough, inline code, links, bare URLs and numbered citations.
 - Links render through the core `Link`.
 - Unfinished markup while streaming stays as typed until its closing marker arrives.
+- Each text is parsed once, and the component is memoised, so stored replies do not re-render while the latest one streams. Pass `sources` and `codeProps` as stable references (hoisted or memoised); inline objects still render correctly but re-render every time.
 
 Raw HTML is never interpreted.
 

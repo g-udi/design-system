@@ -5,6 +5,7 @@ import { publicSource } from '../../../../docs/components/PatternStoryHelpers.js
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { chatMeta } from '../../stories/story-helpers.jsx';
+import { checkMarkdownParsesOnce } from '../../../../../tests/components/chat/ChatMessageList/checkMarkdownParsesOnce.jsx';
 
 import { ChatMessage, ChatMessageContent, ChatMessageHeader } from '../../ChatMessage/index.js';
 
@@ -33,6 +34,7 @@ export const Playground = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText('Which posts kept readers longest last month?')).toBeVisible());
     await expect(canvas.queryAllByRole('group', { name: 'Reply actions' }).length > 0).toBe(args.feedback && !args.streaming);
+    await checkMarkdownParsesOnce(canvasElement);
   }
 };
 

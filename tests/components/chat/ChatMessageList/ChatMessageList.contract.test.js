@@ -147,3 +147,9 @@ test('markdown tables reuse shared table parts inside a named keyboard-scroll re
   assert.match(html, /<th[^>]*data-slot="table-head"[^>]*scope="col"[^>]*>MixedCase heading<\/th>/);
   assert.match(html, /<td[^>]*data-slot="table-cell"[^>]*>0<\/td>/);
 });
+
+test('ChatMessageMarkdown is memoised so stored replies skip re-rendering while another streams', () => {
+  // The browser check counts parses across re-renders: tests/components/chat/ChatMessageList/checkMarkdownParsesOnce.jsx.
+  assert.equal(api.ChatMessageMarkdown.$$typeof, Symbol.for('react.memo'));
+  assert.equal(renderToStaticMarkup(createElement(api.ChatMessageMarkdown, { sources: [{ title: 'Study' }] }, 'Cited [1].')).includes('Source 1: Study'), true);
+});

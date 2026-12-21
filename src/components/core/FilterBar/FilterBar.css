@@ -81,6 +81,36 @@
     padding: calc(var(--ds-space-scale, 1) * 8px) calc(var(--ds-space-scale, 1) * 12px);
     border-top: 1px solid var(--ds-color-border);
   }
+  /*
+   * Filters: keyboard focus is a fill, never an outline or ring. Covers the
+   * chip's operator and value segments and everything inside the value and
+   * operator popovers (editors, Cancel/Apply, Retry). `!important` because the
+   * outlines, rings and resting fills it replaces are utilities, a later layer.
+   */
+  .ds-filter-fill-focus:focus-visible,
+  .ds-filter-fill-focus :focus-visible,
+  .ds-filter-fill-focus :focus-within {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .ds-filter-fill-focus:is(button, [role='button']):focus-visible,
+  .ds-filter-fill-focus :is(button, [role='button'], a, input, textarea):focus-visible,
+  .ds-filter-fill-focus [data-slot='number-field-group']:focus-within {
+    background-color: var(--ds-color-surface-muted) !important;
+    color: var(--ds-color-text);
+  }
+  /* The primary action keeps its own colour and deepens, as it does on hover. */
+  .ds-filter-fill-focus [data-filter-action='apply']:focus-visible {
+    background-color: var(--ds-color-accent-dark) !important;
+    color: var(--ds-color-accent-foreground);
+  }
+  /* Forced colours drop fills, so the system outline is the only cue left. */
+  @media (forced-colors: active) {
+    .ds-filter-fill-focus:focus-visible,
+    .ds-filter-fill-focus :focus-visible {
+      outline: 2px solid Highlight !important;
+    }
+  }
   .ds-filter-rule-row,
   .ds-filter-rule-content {
     display: flex;

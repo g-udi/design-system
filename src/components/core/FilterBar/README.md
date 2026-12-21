@@ -27,3 +27,10 @@ import FilterBar from '@gaudi/design-system/core/FilterBar';
 - Phrases with a name are label functions, so translations control word order: `labels.removeFilter(value, field)` (default "Remove {value} filter"), `labels.findIn(facet)` (default "Find {facet}") and `labels.findPlaceholder(facet)`. The older string labels (`remove`, `find`) still work.
 - `dir` sets the bar's reading direction (and its search field's); `inputProps` passes other attributes (name, autoComplete, id…) to the search input.
 - Use the `Filters` and `FiltersAdvanced` parts for rule builders with operators, groups and drag and drop.
+- In every `Filters` builder, a new rule whose field sets `defaultOperator`, or offers exactly one operator, takes that
+  operator and opens its value editor straight away; fields with several operators and no default open the operator step.
+- `className`, `menuClassName`, `fieldPickerClassName`, `valuePopoverClassName` and `operatorPopoverClassName` style the
+  bar, the rule menu, the field picker and the value and operator popovers.
+- The chip's operator and value segments and every control in those popovers show keyboard focus by fill (the muted
+  surface; Apply deepens to the strong accent), never an outline or ring. A custom editor marks its primary button with
+  `data-filter-action='apply'` to keep that treatment. Forced-colours mode keeps the system outline.

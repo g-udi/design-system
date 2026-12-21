@@ -44,9 +44,11 @@ test('runtime modules cannot import stories, docs, or test scaffolding', () => {
   }
 });
 
-test('keyboard focus has a visible default and pointer focus stays quiet', () => {
+test('no focus ring or outline in any state; keyboard focus is a fill', () => {
   const base = readFileSync(path.join(source, 'foundations/base.css'), 'utf8');
-  assert.match(base, /:where\(:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--ds-color-focus\)/);
-  assert.match(base, /:where\(:focus, :active\):not\(:focus-visible\)\s*\{[^}]*outline: none !important/);
-  assert.match(base, /--tw-ring-shadow:\s*0 0 #0000 !important/);
+  assert.doesNotMatch(base, /outline:(?!\s*none\b)/);
+  assert.match(base, /:where\(\*\):where\(:focus, :focus-visible, :active\)\s*\{[^}]*box-shadow: none !important;[^}]*outline: none !important/);
+  assert.match(base, /:where\(\*\):where\(:focus-within\)\s*\{[^}]*outline: none !important/);
+  assert.match(base, /:where\(\s*\[aria-current\],[\s\S]*?\[data-state='on'\]\s*\)\s*\{[^}]*--tw-ring-shadow:\s*0 0 #0000 !important;[^}]*outline: none !important/);
+  assert.match(base, /\):focus-visible \{\s*background-image: linear-gradient\(color-mix\(in srgb, currentColor 12%, transparent\) 0 0\);/);
 });

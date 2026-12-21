@@ -1,5 +1,6 @@
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { catalogueMeta, patternStories } from '../../../../docs/components/PatternStoryHelpers.jsx';
+import { caretOffset, settleAnimations } from '../../../../../.storybook/caretAlignment.js';
 
 const pattern = patternStories(
   'filters', import.meta.url,
@@ -47,6 +48,13 @@ export const TableGroups = {
     await userEvent.click(canvas.getByRole('button', { name: /^Advanced filter/ }));
     await auditState(context, 'nested-table-query');
     await userEvent.click(await page.findByRole('button', { name: 'Clear all', exact: true }));
+    // A new row whose field names a default condition opens on its values.
+    await userEvent.click(page.getByRole('button', { name: 'Add filter', exact: true }));
+    await userEvent.click(await page.findByRole('option', { name: /^Owner/ }));
+    await waitFor(() => expect(page.getByRole('option', { name: /Odile Marchetti/ })).toBeVisible(), { timeout: 5000 });
+    await expect(page.queryByRole('option', { name: 'is any of', exact: true })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(page.getByRole('button', { name: 'Clear all', exact: true }));
     await userEvent.keyboard('{Escape}');
     await expect(canvas.getByText('14 of 14 deals')).toBeVisible();
     await expect(canvas.getByText('Arden Cellars', { exact: true })).toBeVisible();
@@ -130,6 +138,16 @@ export const NestedAttributes = {
     const canvas = within(context.canvasElement);
     const page = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole('button', { name: 'Add filter' }));
+    // The field search focuses while the popover zooms in. Once it settles, the
+    // smooth caret starts at the content box and then follows the typed text.
+    const fieldSearch = await page.findByRole('combobox');
+    await settleAnimations(fieldSearch.closest('[data-slot="popover-content"]'));
+    await expect(fieldSearch).toHaveFocus();
+    await expect(fieldSearch).toHaveValue('');
+    await waitFor(() => expect(Math.abs(caretOffset(fieldSearch))).toBeLessThanOrEqual(0.5));
+    await userEvent.type(fieldSearch, 'W');
+    await waitFor(() => expect(Math.abs(caretOffset(fieldSearch))).toBeLessThanOrEqual(0.5));
+    await userEvent.clear(fieldSearch);
     for (const name of [/^Custom fields/, /^Workspace/, /^Plan$/]) {
       await userEvent.click(await page.findByRole('option', { name }));
     }
@@ -156,6 +174,27 @@ export const NestedAttributes = {
     await userEvent.click(canvas.getByRole('button', { name: 'Clear', exact: true }));
     await expect(context.canvasElement.querySelectorAll('[data-slot="filter-chip"]')).toHaveLength(0);
     await auditState(context, 'cleared');
+
+    // A field with a default condition skips the operator step.
+    await userEvent.click(canvas.getByRole('button', { name: 'Add filter' }));
+    await userEvent.click(await page.findByRole('option', { name: /^Record ID/ }));
+    const recordId = await page.findByRole('textbox', { name: 'Record ID' });
+    await expect(page.queryByRole('option', { name: 'is', exact: true })).not.toBeInTheDocument();
+    const editor = recordId.closest('[data-slot="popover-content"]');
+    await expect(editor).toHaveClass('ds-filter-fill-focus');
+    // Keyboard focus is a fill, never an outline or ring.
+    const apply = within(editor).getByRole('button', { name: 'Apply' });
+    const resting = getComputedStyle(apply).backgroundColor;
+    await userEvent.type(recordId, '8f14e45f');
+    await userEvent.tab();
+    await expect(apply).toHaveFocus();
+    await expect(apply).toHaveStyle({ outlineStyle: 'none', boxShadow: 'none' });
+    // Waits out the colour transition the fill rides in on.
+    await waitFor(() => expect(getComputedStyle(apply).backgroundColor).not.toBe(resting));
+    await userEvent.keyboard('{Enter}');
+    const record = context.canvasElement.querySelector('[data-slot="filter-chip"]');
+    await waitFor(() => expect(record).toHaveTextContent('8f14e45f'));
+    await expect(within(record).getByRole('button', { name: 'is' })).toBeVisible();
   }
 };
 export const InlineGroups = {

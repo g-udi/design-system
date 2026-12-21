@@ -17,6 +17,7 @@ import {
 } from './FiltersEditors.jsx';
 import {
   collapseFilterPath,
+  FILTER_FILL_FOCUS_CLASS,
   FILTER_MENU_CLASS,
   FILTER_MENU_LABEL_CLASS,
   formatFilterPath,
@@ -338,7 +339,15 @@ export function FilterValuePopover({
       >
         {trigger}
       </PopoverTrigger>
-      <PopoverContent align='start' className={cn('w-auto p-0', className)}>
+      <PopoverContent
+        align='start'
+        className={cn(
+          'w-auto p-0',
+          FILTER_FILL_FOCUS_CLASS,
+          actions.valuePopoverClassName,
+          className
+        )}
+      >
         <FilterValueEditor
           // Reopening during the exit transition starts a fresh edit session,
           // including consumer editor state and completion callbacks.
@@ -418,7 +427,12 @@ export function FilterOperatorPopover({ rule, field, trigger, className }) {
           handoff.current = false;
           event.preventDefault();
         }}
-        className={cn('w-auto min-w-40 p-0', className)}
+        className={cn(
+          'w-auto min-w-40 p-0',
+          FILTER_FILL_FOCUS_CLASS,
+          actions.operatorPopoverClassName,
+          className
+        )}
       >
         {/* INSIDE the panel deliberately: only a child of the content is
        unmounted by the exit transition rather than by the close. */}
@@ -688,6 +702,7 @@ function FilterChipImpl({ rule, index }) {
             asChild
             className={cn(
               'hover:bg-ui-accent bg-ui-background dark:bg-ui-input/30 cursor-default',
+              FILTER_FILL_FOCUS_CLASS,
               /* The operator is connective tissue between the field and the
            value, so it reads quieter than either - unless it is still
            the prompt "Select condition", the one thing to act on. */
@@ -716,6 +731,7 @@ function FilterChipImpl({ rule, index }) {
               title={valueFullText === valueText ? void 0 : valueFullText}
               className={cn(
                 'hover:bg-ui-accent bg-ui-background dark:bg-ui-input/30 cursor-default',
+                FILTER_FILL_FOCUS_CLASS,
                 valueEmpty && 'text-ui-muted-foreground'
               )}
               onPointerDown={() => focusSegment('value')}

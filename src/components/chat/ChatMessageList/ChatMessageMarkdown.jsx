@@ -1,6 +1,6 @@
 'use client';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../mdx/Table/TablePrimitives.jsx';
-import { Fragment } from 'react';
+import { Fragment, memo, useMemo } from 'react';
 import { cn } from '../../../utilities/cn/index.js';
 import { CodeBlock } from '../../core/CodeBlock/CodeBlock.jsx';
 import { markdownFences } from '../../core/CodeBlock/CodeBlockHighlight.jsx';
@@ -112,14 +112,23 @@ function Block({ block, context, id }) {
   return <p>{renderInline(block.text, context, id)}</p>;
 }
 
+// Fences first, then the block grammar for the text between them.
+function parseMarkdown(text) {
+  return markdownFences(text).map((part) => (part.type === 'code' ? part : { ...part, blocks: parseBlocks(part.content) }));
+}
+
 /**
  * Renders a markdown reply. `streaming` keeps an unfinished fence live in its CodeBlock, `sources` turns
  * numbered markers into citation chips, and `codeProps` pass through to every CodeBlock.
+ *
+ * A thread re-renders every stored reply while the latest one streams, so the text is parsed once per value
+ * and the component is memoised. Keep `sources` and `codeProps` referentially stable (hoisted or memoised)
+ * so unchanged replies skip rendering; an inline object still renders correctly but re-renders each time.
  */
-function ChatMessageMarkdown({ children = '', streaming = false, sources, codeProps, className, ...props }) {
+const ChatMessageMarkdown = memo(function ChatMessageMarkdown({ children = '', streaming = false, sources, codeProps, className, ...props }) {
   const text = typeof children === 'string' ? children : String(children ?? '');
-  const context = { sources };
-  const parts = markdownFences(text);
+  const context = useMemo(() => ({ sources }), [sources]);
+  const parts = useMemo(() => parseMarkdown(text), [text]);
   return (
     <div data-slot='message-markdown' data-streaming={streaming || undefined} className={cn('ds-part-message-markdown flex min-w-0 flex-col gap-3 text-sm leading-relaxed', className)} {...props}>
       {parts.map((part, partIndex) =>
@@ -133,12 +142,12 @@ function ChatMessageMarkdown({ children = '', streaming = false, sources, codePr
           />
         ) : (
           <Fragment key={partIndex}>
-            {parseBlocks(part.content).map((block, blockIndex) => <Block key={blockIndex} block={block} context={context} id={`b${partIndex}-${blockIndex}`} />)}
+            {part.blocks.map((block, blockIndex) => <Block key={blockIndex} block={block} context={context} id={`b${partIndex}-${blockIndex}`} />)}
           </Fragment>
         )
       )}
     </div>
   );
-}
+});
 
 export { ChatMessageMarkdown };

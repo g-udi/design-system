@@ -71,7 +71,7 @@ import Input from '@gaudi/design-system/core/Input';
 
 The setting reaches FieldInput, Input, EmailInput, Textarea, InputGroup controls, phone inputs, chat composers, autocomplete/combobox search fields, command search, Cascader, Questionnaire and NumberField text controls. Native text editor overlays in DataGrid inherit the setting. Set `caretMode` on the actual input part for a local override.
 
-Editing, validation, form data, undo, autofill, selection and refs remain native. The decoration is hidden from assistive technology, stays inside the field, and uses the field's caret color and typography. Only a focused field is measured, with updates batched to animation frames; no motion dependency is required. Wrapped-line changes snap vertically.
+Editing, validation, form data, undo, autofill, selection and refs remain native. The decoration is hidden from assistive technology, stays inside the field, and uses the field's caret color and typography. Only a focused field is measured, with updates batched to animation frames; no motion dependency is required. The caret stays aligned inside scaled containers and remeasures when a containing popover or dialog finishes its open animation. Wrapped-line changes snap vertically.
 
 Reduced motion, forced colors, touch selection, IME composition, selected text, read-only fields, password masking, bidirectional text and input types without browser selection APIs retain the native caret. Supported types are text, search, URL, telephone and textarea. These fallbacks preserve the browser's specialized editing UI.
 

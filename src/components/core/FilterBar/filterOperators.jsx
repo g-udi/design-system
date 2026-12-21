@@ -121,6 +121,27 @@ export function getDefaultFilterOperator(field, operators) {
   const visible = visibleFilterOperators(operators);
   return visible[0]?.value ?? operators[0]?.value ?? null;
 }
+// The operator a NEW rule takes without asking: the field's declared default,
+// or the only one it offers. Null leaves the choice to the operator step.
+// Unlike `getDefaultFilterOperator`, never a guess at the first of several.
+export function getAutoFilterOperator(field, operators) {
+  if (field.defaultOperator) {
+    const named = getFilterOperator(operators, field.defaultOperator);
+    if (named) return named;
+  }
+  const visible = visibleFilterOperators(operators);
+  return visible.length === 1 ? visible[0] : null;
+}
+// Where focus goes once a new rule has its field: the value step when the
+// operator is settled and takes one, otherwise the operator segment, opened
+// only when there is still a choice to make.
+export function filterFocusAfterField(id, autoOperator) {
+  if (!autoOperator) return { id, segment: 'operator', autoOpen: true };
+  if (operatorTakesValue(autoOperator)) {
+    return { id, segment: 'value', autoOpen: true };
+  }
+  return { id, segment: 'operator', autoOpen: false };
+}
 export function negateFilterOperator(operator, operators, negated) {
   if (operator?.inverse) {
     const inverse = getFilterOperator(operators, operator.inverse);

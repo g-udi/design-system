@@ -3,6 +3,9 @@ export const FILTER_MENU_CLASS =
   'w-max min-w-32 max-w-[min(24rem,calc(100vw-2rem))] [&_[data-slot=dropdown-menu-item]]:min-w-0';
 export const FILTER_MENU_LABEL_CLASS = 'min-w-0 truncate';
 export const FILTER_FIELD_PICKER_CLASS = 'w-auto min-w-56 p-0';
+// Keyboard focus by fill, never an outline or ring: on an element and every
+// control inside it. The rules live in FilterBar.css.
+export const FILTER_FILL_FOCUS_CLASS = 'ds-filter-fill-focus';
 export const FILTER_ROOT_KEY = '\0root';
 const PATH_SEPARATOR = '\0';
 export function joinFilterPath(path) {

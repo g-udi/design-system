@@ -1,6 +1,6 @@
 @layer components {
   .ds-part-toggle {
-    @apply text-ui-muted-foreground hover:text-ui-foreground aria-pressed:bg-ui-foreground/10 aria-pressed:text-ui-foreground focus-visible:border-ui-ring focus-visible:ring-ui-primary aria-invalid:ring-ui-destructive/20 dark:aria-invalid:ring-ui-destructive/40 aria-invalid:border-ui-destructive data-[state=on]:bg-ui-foreground/10 data-[state=on]:text-ui-foreground gap-1 rounded-lg text-sm font-medium transition-all [&_svg:not([class*='size-'])]:size-4;
+    @apply text-ui-muted-foreground hover:text-ui-foreground aria-pressed:bg-ui-foreground/10 aria-pressed:text-ui-foreground aria-invalid:ring-ui-destructive/20 dark:aria-invalid:ring-ui-destructive/40 aria-invalid:border-ui-destructive data-[state=on]:bg-ui-foreground/10 data-[state=on]:text-ui-foreground gap-1 rounded-lg text-sm font-medium transition-all [&_svg:not([class*='size-'])]:size-4;
   }
 
   .ds-part-toggle-variant-default {

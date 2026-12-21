@@ -41,6 +41,8 @@ import {
   createFilterOperators,
   DEFAULT_FILTER_OPERATOR_LABELS,
   DEFAULT_FILTER_OPERATORS,
+  filterFocusAfterField,
+  getAutoFilterOperator,
   getFilterOperator,
   negateFilterOperator,
   operatorTakesValue,
@@ -124,6 +126,8 @@ export function Filters({
   onConvertToAdvanced,
   menuClassName,
   fieldPickerClassName,
+  valuePopoverClassName,
+  operatorPopoverClassName,
   pathCollapse = 'none',
   maxPathSegments = 3,
   trigger,
@@ -525,16 +529,20 @@ export function Filters({
       });
     } else if (!locked()) {
       const id = nextId();
+      const field = getFilterField(latest.current.index, draft.path);
+      const autoOperator = field
+        ? getAutoFilterOperator(field, latest.current.resolveOperators(field))
+        : null;
       addRule(
         createFilterRule({
           id,
           path: draft.path,
-          // Empty on purpose: the chip renders "Select condition" and opens.
-          operator: '',
+          // Empty unless settled: the chip renders "Select condition" and opens.
+          operator: autoOperator?.value ?? '',
           value: void 0
         })
       );
-      focusStore.set({ id, segment: 'operator', autoOpen: true });
+      focusStore.set(filterFocusAfterField(id, autoOperator));
     }
     dispatchDraftRaw({ type: 'close' });
   }, [draft, addRule, updateRule, nextId, focusStore, locked]);
@@ -571,6 +579,8 @@ export function Filters({
       variant,
       menuClassName,
       fieldPickerClassName,
+      valuePopoverClassName,
+      operatorPopoverClassName,
       convertToAdvanced: onConvertToAdvanced,
       pathCollapse,
       maxPathSegments,
@@ -615,6 +625,8 @@ export function Filters({
       variant,
       menuClassName,
       fieldPickerClassName,
+      valuePopoverClassName,
+      operatorPopoverClassName,
       onConvertToAdvanced,
       pathCollapse,
       maxPathSegments,

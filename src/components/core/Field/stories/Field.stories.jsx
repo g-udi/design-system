@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
+import { caretOffset } from '../../../../../.storybook/caretAlignment.js';
 import { createComponentDocsPage, getComponentDocs } from '../../../../docs/components/ComponentDocs';
 import { docsArgTypes } from '../../../../docs/components/docsContract';
 import { previewSource } from '../../../../docs/components/previewSource';
@@ -78,6 +79,26 @@ export const Playground = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
+    // The smooth caret stays on the native position in a scaled container, and
+    // after a container's transform animation ends while the field has focus.
+    const name = canvas.getByRole('textbox', { name: 'Display name' });
+    const container = name.parentElement;
+    const caretAt = async (index) => {
+      name.focus();
+      name.setSelectionRange(index, index);
+      await fireEvent.select(name);
+    };
+    Object.assign(container.style, { transform: 'scale(1.25)', transformOrigin: 'top left' });
+    await caretAt(name.value.length);
+    await waitFor(() => expect(Math.abs(caretOffset(name))).toBeLessThanOrEqual(0.5));
+    name.blur();
+    Object.assign(container.style, { transform: '', transformOrigin: '' });
+    const zoom = container.animate([{ transform: 'translateX(24px) scale(0.9)' }, { transform: 'none' }], { duration: 200 });
+    await caretAt(0);
+    await zoom.finished;
+    await waitFor(() => expect(Math.abs(caretOffset(name))).toBeLessThanOrEqual(0.5));
+    name.blur();
+
     const handle = canvas.getByRole('textbox', { name: 'Handle' });
     await expect(handle).toHaveAttribute('aria-invalid', 'true');
     await expect(handle).toHaveAccessibleDescription(profile.handleError);

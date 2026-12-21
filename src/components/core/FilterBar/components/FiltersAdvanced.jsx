@@ -36,6 +36,8 @@ import {
   joinFilterPath
 } from '../filterModel.jsx';
 import {
+  filterFocusAfterField,
+  getAutoFilterOperator,
   getFilterArity,
   getFilterOperator,
   operatorTakesValue
@@ -574,17 +576,33 @@ function FilterAdvancedRowImpl({ rule, position }) {
                 onQueryChange={setPickerQuery}
                 onSelect={(path, defaultOperator) => {
                   setPickerOpen(false);
-                  focusStore.set({
-                    id: rule.id,
-                    segment: pending ? 'operator' : 'field',
-                    autoOpen: pending
-                  });
+                  // A PENDING row is a new rule: a settled operator skips its
+                  // step, the same as the chip row's builder.
+                  const picked = pending
+                    ? getFilterField(actions.index, path)
+                    : null;
+                  const autoOperator = picked
+                    ? getAutoFilterOperator(
+                        picked,
+                        actions.resolveOperators(picked)
+                      )
+                    : null;
+                  focusStore.set(
+                    pending
+                      ? filterFocusAfterField(rule.id, autoOperator)
+                      : { id: rule.id, segment: 'field', autoOpen: false }
+                  );
                   rowStateStore.resolvePending(rule.id);
-                  if (joinFilterPath(path) === joinFilterPath(rule.path))
+                  if (
+                    joinFilterPath(path) === joinFilterPath(rule.path) &&
+                    !autoOperator
+                  )
                     return;
                   actions.updateRule(rule.id, {
                     path,
-                    operator: pending ? '' : (defaultOperator ?? ''),
+                    operator: pending
+                      ? (autoOperator?.value ?? '')
+                      : (defaultOperator ?? ''),
                     value: void 0
                   });
                 }}

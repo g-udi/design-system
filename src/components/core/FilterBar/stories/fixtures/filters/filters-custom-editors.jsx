@@ -157,7 +157,7 @@ function DateRangeBody({
         <Button variant='ghost' size='sm' onClick={cancel}>
           {labels.discard}
         </Button>
-        <Button size='sm' disabled={!tuple} onClick={() => commit()}>
+        <Button size='sm' disabled={!tuple} data-filter-action='apply' onClick={() => commit()}>
           {labels.apply}
         </Button>
       </div>
