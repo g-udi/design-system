@@ -201,15 +201,15 @@ test('the shipment grid loads one page of five thousand records with selection c
   assert.doesNotMatch(html, /aria-label="Bulk actions"/);
 });
 
-test('the shared table engine preserves unpaged collections and page-local selection semantics', async () => {
+test('the shared table engine preserves unpaged collections and selects across pages', async () => {
   const rows = Array.from({ length: 12 }, (_, index) => ({ id: String(index), title: `Record ${index}` }));
   const props = { rows, columns: [{ key: 'title', header: 'Title' }], pageSize: 5, selectable: true, defaultSelection: Object.fromEntries(rows.map(row => [row.id, true])) };
   const unpaged = await renderComponent(new URL('../../../../src/components/core/DataTable/DataTable.jsx', import.meta.url), props);
   assert.equal(unpaged.match(/data-row-id=/g)?.length, 12, 'turning pagination off keeps every row');
   const paged = await renderComponent(new URL('../../../../src/components/core/DataTable/DataTable.jsx', import.meta.url), { ...props, pagination: true });
   assert.equal(paged.match(/data-row-id=/g)?.length, 5);
-  assert.match(paged, /aria-label="Select this page"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Select this page"/);
-  assert.doesNotMatch(paged, /aria-label="Select this page"[^>]*aria-checked="mixed"|aria-checked="mixed"[^>]*aria-label="Select this page"/);
+  assert.match(paged, /aria-label="Select all"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Select all"/);
+  assert.match(paged, /12 selected/);
 });
 
 test('custom sortingFn columns keep the convenience API when rendered by the shared engine', async () => {

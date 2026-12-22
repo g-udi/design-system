@@ -128,6 +128,11 @@ export const Playground = {
       await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
       await expect(table).toHaveTextContent(library[args.pageSize].title);
       await userEvent.click(canvas.getByRole('button', { name: 'Previous' }));
+      await userEvent.click(canvas.getByRole('button', { name: 'Show all' }));
+      await expect(bodyRows(canvasElement)).toHaveLength(library.length);
+      await expect(canvas.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+      await userEvent.click(canvas.getByRole('button', { name: 'Show pages' }));
+      await expect(bodyRows(canvasElement)).toHaveLength(visible);
     }
     if (args.searchable) {
       const search = canvas.getByRole('searchbox');
@@ -150,10 +155,11 @@ export const Playground = {
     await userEvent.click(await page.findByRole('menuitem', { name: 'Duplicate' }));
     await expect(args.onDuplicate).toHaveBeenCalledWith(firstId);
     if (args.selectable) {
-      await userEvent.click(canvas.getByRole('checkbox', { name: 'Select this page' }));
-      await expect(canvas.getByText(`${visible} selected`)).toBeVisible();
-      await expect(canvas.getByRole('checkbox', { name: 'Select this page' })).toHaveAttribute('aria-checked', 'true');
-      await userEvent.click(canvas.getByRole('button', { name: archiveLabel(visible) }));
+      // Select all covers every row, including those on other pages.
+      await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all' }));
+      await expect(canvas.getByText(`${library.length} selected`)).toBeVisible();
+      await expect(canvas.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute('aria-checked', 'true');
+      await userEvent.click(canvas.getByRole('button', { name: archiveLabel(library.length) }));
       await expect(args.onArchive).toHaveBeenCalledOnce();
       await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
     }
@@ -333,7 +339,7 @@ export const RequestStates = {
     const [loading] = canvas.getAllByRole('table');
     await expect(within(loading).getByRole('status')).toHaveTextContent('Loading records…');
     await expect(loading.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
-    await expect(canvas.getByRole('checkbox', { name: 'Select this page' })).toBeDisabled();
+    await expect(canvas.getByRole('checkbox', { name: 'Select all' })).toBeDisabled();
     await expect(canvas.getByText('No articles yet')).toBeVisible();
     await expect(canvas.getByText('Unable to load records')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));

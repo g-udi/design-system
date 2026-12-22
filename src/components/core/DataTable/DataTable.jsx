@@ -24,6 +24,8 @@ import {
 } from '../DropdownMenu/DropdownMenuPrimitives.jsx';
 import { Checkbox as CheckboxRoot } from '../Checkbox/CheckboxPrimitives.jsx';
 import { downloadCsv, getTableExportRows, tableToCsv } from './tableExport.js';
+import { selectionState, toggleRowsSelection } from './tableSelection.js';
+import { tableColumnDefinitions } from './tableColumns.js';
 import { cn } from '../../../utilities/cn';
 import { useControllableState } from '../../../hooks/state/use-controllable-state.js';
 import { useMergedRefs } from '../../../hooks/state/use-merged-refs.js';
@@ -71,7 +73,11 @@ const PINNED_BAND_LIMIT = 0.6;
 // Column `sticky` is logical: `start`/`end` (or the older `left`/`right`, read as start/end) follow the reading direction.
 const stickySide = (value) => (value === 'start' || value === 'left' ? 'start' : value === 'end' || value === 'right' ? 'end' : undefined);
 
-/** Client collections up to a few thousand rows. Remote fetching, filter predicates, and persistence stay in the host. */
+/**
+ * Client collections up to a few thousand rows. Remote fetching, filter predicates, and persistence stay in the host.
+ * A paged table always offers Show all (every row, virtualised when long); the header checkbox selects every
+ * filtered row, not only the page in view. `manualSorting` leaves row order to a host that sorts on its server.
+ */
 export const DataTable = ({
   caption,
   className,
@@ -82,13 +88,18 @@ export const DataTable = ({
   searchLabel = 'Search table',
   sortable = false,
   multiSort = false,
+  manualSorting = false,
   sorting: sortingProp,
   defaultSorting = emptySorting,
   onSortingChange,
   selectable = false,
+  canSelectRow,
   columnVisibility = false,
   pagination = false,
   pageSize = 10,
+  showAll: showAllProp,
+  defaultShowAll = false,
+  onShowAllChange,
   density = 'normal',
   headerVariant = 'muted',
   striped = false,
@@ -100,6 +111,7 @@ export const DataTable = ({
   defaultSelection = emptySelection,
   onSelectionChange,
   renderSelectionActions,
+  selectedCount,
   renderExpanded,
   canExpand,
   expandMode = 'single',
@@ -152,6 +164,9 @@ export const DataTable = ({
   const [selected, setSelected] = useControllableState({ value: selection, defaultValue: defaultSelection, onChange: onSelectionChange });
   const [expandedIds, setExpandedIds] = useControllableState({ value: expandedProp, defaultValue: defaultExpanded, onChange: onExpandedChange });
   const [rowPinning, setRowPinning] = useControllableState({ value: rowPinningProp, defaultValue: defaultRowPinning, onChange: onRowPinningChange });
+  const [showAll, setShowAll] = useControllableState({ value: showAllProp, defaultValue: defaultShowAll, onChange: onShowAllChange });
+  // Pages only while the host asks for them and the reader has not chosen Show all.
+  const paged = pagination && !showAll;
   const [visibility, setVisibility] = useState({});
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [hoverColumn, setHoverColumn] = useState(null);
@@ -164,21 +179,7 @@ export const DataTable = ({
   const expanded = useMemo(() => new Set(expandedIds), [expandedIds]);
   const exportOptions = exportable === true ? {} : exportable || null;
 
-  const definitions = useMemo(
-    () =>
-      columns.map((column) => ({
-        id: column.key,
-        accessorFn: column.accessor || ((row) => row[column.key]),
-        header: column.header,
-        cell: (context) => (column.render ? column.render(context.row.original) : context.getValue()),
-        enableSorting: sortable && column.sortable !== false,
-        enableGlobalFilter: column.searchable !== false,
-        enableHiding: column.hideable !== false,
-        sortFn: column.sortingFn || 'auto',
-        meta: column
-      })),
-    [columns, sortable]
-  );
+  const definitions = useMemo(() => tableColumnDefinitions(columns, sortable), [columns, sortable]);
   const resetPage = () => setPage((current) => ({ ...current, pageIndex: 0 }));
   const table = useTable({
     features: dataGridFeatures,
@@ -205,18 +206,23 @@ export const DataTable = ({
     onRowSelectionChange: setSelected,
     onRowPinningChange: setRowPinning,
     onPaginationChange: setPage,
-    enableRowSelection: selectable,
+    // canSelectRow(row) leaves some rows unselectable (and out of Select all).
+    enableRowSelection: selectable && typeof canSelectRow === 'function' ? (row) => canSelectRow(row.original) !== false : selectable,
     enableRowPinning: pinningOn,
     // Pinned rows stay in view across sorting, searching and pages.
     keepPinnedRows: true,
     enableMultiSort: multiSort,
+    manualSorting,
     globalFilterFn: 'includesString',
-    manualPagination: !pagination
+    manualPagination: !paged
   });
   const pageCount = table.getPageCount();
   const filteredRows = table.getFilteredRowModel().rows;
   const visibleColumns = table.getVisibleLeafColumns();
   const selectedRows = table.getFilteredSelectedRowModel().rows;
+  // Select all covers every row the search leaves, on every page.
+  const selectableIds = useMemo(() => (selectable ? filteredRows.filter((row) => row.getCanSelect()).map((row) => row.id) : emptyIds), [selectable, filteredRows]);
+  const allSelection = selectionState(selected, selectableIds);
   const topRows = pinningOn ? table.getTopRows() : emptyRows;
   const bottomRows = pinningOn ? table.getBottomRows() : emptyRows;
   const centerRows = pinningOn ? table.getCenterRows() : table.getRowModel().rows;
@@ -236,7 +242,7 @@ export const DataTable = ({
   }, [groupBy, centerRows]);
 
   // Long flat lists render only the rows in view; grouped and paged tables are already bounded.
-  const virtualOn = !pagination && !groups && !loading && (virtualize === true || (virtualize === 'auto' && centerRows.length > virtualThreshold));
+  const virtualOn = !paged && !groups && !loading && (virtualize === true || (virtualize === 'auto' && centerRows.length > virtualThreshold));
   const resolvedMaxHeight = maxHeight ?? (virtualOn ? '32rem' : undefined);
   const requestedSticky = stickyHeader === true ? 'container' : stickyHeader || (resolvedMaxHeight ? 'container' : false);
   // Page mode needs the table to fit its container; a table too wide for it scrolls sideways in place instead.
@@ -257,9 +263,9 @@ export const DataTable = ({
   });
 
   useEffect(() => {
-    if (pagination && page.pageIndex >= pageCount)
+    if (paged && page.pageIndex >= pageCount)
       setPage((current) => ({ ...current, pageIndex: Math.max(0, pageCount - 1) }));
-  }, [pagination, page.pageIndex, pageCount]);
+  }, [paged, page.pageIndex, pageCount]);
 
   // Scroll edges drive the chevron affordances; measured header widths drive sticky offsets.
   // Pinning releases when pinned columns would cover most of the viewport, so every column stays reachable.
@@ -665,7 +671,7 @@ export const DataTable = ({
           {selectedRows.length > 0 ? (
             <>
               <span role='status' className='text-sm font-medium text-text'>
-                {selectedRows.length} {labels.selected || 'selected'}
+                {selectedCount ?? selectedRows.length} {labels.selected || 'selected'}
               </span>
               <Button size='sm' variant='ghost' tone='neutral' onClick={() => table.resetRowSelection()}>
                 {labels.clearSelection || 'Clear'}
@@ -760,11 +766,11 @@ export const DataTable = ({
                       className={cn('ds-table-head w-10', expandable && 'pe-1', pinClass('__select'))}
                     >
                       <SelectionCheckbox
-                        aria-label={labels.selectPage || 'Select this page'}
-                        checked={table.getIsAllPageRowsSelected()}
-                        mixed={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-                        disabled={!rows.length || loading}
-                        onCheckedChange={(value) => table.toggleAllPageRowsSelected(value)}
+                        aria-label={labels.selectAll || 'Select all'}
+                        checked={allSelection === 'all'}
+                        mixed={allSelection === 'some'}
+                        disabled={!selectableIds.length || loading}
+                        onCheckedChange={(value) => setSelected((current) => toggleRowsSelection(current, selectableIds, value))}
                       />
                     </TableHead>
                   )}
@@ -886,7 +892,7 @@ export const DataTable = ({
           {status}
         </span>
       )}
-      {typeof onLoadMore === 'function' && !pagination && (hasMore || loadingMore) && !loading && (
+      {typeof onLoadMore === 'function' && !paged && (hasMore || loadingMore) && !loading && (
         <div className='ds-table-footer justify-center'>
           <Button
             size='sm'
@@ -903,14 +909,27 @@ export const DataTable = ({
           </Button>
         </div>
       )}
-      {pagination && (
+      {pagination && !paged && (
+        <div className='ds-table-footer'>
+          <span role='status' className='text-xs text-text-muted'>
+            {filteredRows.length} {labels.records || 'records'}
+          </span>
+          <Button size='sm' variant='outline' tone='neutral' onClick={() => setShowAll(false)}>
+            {labels.showPages || 'Show pages'}
+          </Button>
+        </div>
+      )}
+      {paged && (
         <div className='ds-table-footer'>
           <span role='status' className='text-xs text-text-muted'>
             {filteredRows.length
               ? `${labels.showing || 'Showing'} ${firstIndex + 1}–${Math.min(firstIndex + size, filteredRows.length)} ${labels.of || 'of'} ${filteredRows.length}`
               : `0 ${labels.records || 'records'}`}
           </span>
-          <div className='flex items-center gap-1'>
+          <div className='flex flex-wrap items-center gap-1'>
+            <Button size='sm' variant='ghost' tone='neutral' disabled={loading} onClick={() => setShowAll(true)} className='me-1'>
+              {labels.showAll || 'Show all'}
+            </Button>
             <span className='me-2 text-xs text-text-muted'>
               {labels.page || 'Page'} {Math.min(page.pageIndex + 1, Math.max(1, pageCount))} {labels.of || 'of'} {Math.max(1, pageCount)}
             </span>

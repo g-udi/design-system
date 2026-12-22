@@ -23,13 +23,20 @@ import DataTable from '@gaudi/design-system/core/DataTable';
 ```
 
 - Columns take `key`, `header`, `render`, `accessor`, `align`, `width`, `sticky` (`start` or `end`; `left` and `right` are aliases that mirror in RTL), `footer`,
-  `exportValue(value, row)` and `export: false`, and `sortable`, `searchable` or `hideable` set to `false` to opt out.
+  `exportValue(value, row)` and `export: false`, `sortDescFirst` (the first click's direction; inferred from the
+  values when left out), and `sortable`, `searchable` or `hideable` set to `false` to opt out.
 - Text follows the surrounding reading direction by default. Set `align` to `left`, `center`, or `right` for an explicit physical alignment.
 - State is controlled or uncontrolled: `sorting` / `defaultSorting` / `onSortingChange`, `selection` /
   `defaultSelection` / `onSelectionChange`, `expanded` / `defaultExpanded` / `onExpandedChange` (row IDs) and
   `rowPinning` / `defaultRowPinning` / `onRowPinningChange` (`{ top, bottom }`). A controlled host can refuse a change by
   not applying it, or replace it with something else.
-- `multiSort` adds Shift-click sorting by more than one column; headers show their sort order.
+- `multiSort` adds Shift-click sorting by more than one column; headers show their sort order. `manualSorting` keeps
+  the host's row order (server sorting) while headers still show and change `sorting`.
+- The header checkbox selects every row the search leaves, on every page, and the toolbar shows "N selected".
+  `canSelectRow(row)` returning `false` keeps a row out of selection and out of Select all. A host that selects
+  beyond its loaded rows (every match of a server-paged list) passes the count to show as `selectedCount`.
+- A paged table always offers Show all: every row (virtualised when long) until Show pages. Control it with `showAll` /
+  `defaultShowAll` / `onShowAllChange`.
 - `pinnableRows` adds Pin to top, Pin to bottom and Unpin to each row menu. Pinned rows stay in view through sorting,
   search and pages, and stick under the header while the region scrolls; they stop sticking when the bands would
   crowd out the scrolling rows.
@@ -39,7 +46,7 @@ import DataTable from '@gaudi/design-system/core/DataTable';
   chrome (`stickyOffset`) while the page scrolls; in that mode the table fits its container, and a table too wide
   for it falls back to scrolling sideways in place.
 - `virtualize='auto'` (the default) renders only the rows in view above `virtualThreshold` rows (100) and gives the
-  region a 32rem height unless `maxHeight` is set. Grouped and paged tables are not virtualized.
+  region a 32rem height unless `maxHeight` is set. Grouped tables and tables showing one page are not virtualized.
 - `onLoadMore`, `hasMore` and `loadingMore` add a Load more action; `loadMoreOnScroll` asks for the next batch as the last
   row comes into view.
 - `exportable` (or `{ filename, scope, label, delimiter, onExport }`) adds Export CSV: visible columns, the current
